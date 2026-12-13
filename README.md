@@ -8,8 +8,7 @@ Aplicação de carteira digital pessoal com autenticação via token, depósitos
 
 - **Repositório:** https://github.com/Hans-Oliveira/teste-grupo-akrk-teck-solucoes
 - **Aplicação (Front-end - GitHub Pages):** https://hans-oliveira.github.io/teste-grupo-akrk-teck-solucoes/
-- **API (Back-end - VM GCP):** https://34.58.122.248.sslip.io/api
-- **Documentação Swagger:** https://34.58.122.248.sslip.io/api/docs
+- **API / Swagger UI (Back-end - VM GCP):** https://34.58.122.248.sslip.io/api
 
 ## Credenciais de teste (Seeder)
 
@@ -127,7 +126,7 @@ São 13 testes cobrindo registro com carteira inicial `R$ 0,00`, login, sessão 
 
 ## Principais endpoints da API
 
-A documentação interativa completa pode ser acessada pelo Swagger UI em `/api/docs` (local: `http://127.0.0.1:8000/api/docs`).
+A documentação interativa completa pode ser acessada pelo Swagger UI em `/api` ou `/api/docs` (local: `http://127.0.0.1:8000/api`).
 
 - `POST /api/auth/register` — Registro de usuário e criação da carteira (`R$ 0,00`)
 - `POST /api/auth/login` — Autenticação e geração de token Sanctum

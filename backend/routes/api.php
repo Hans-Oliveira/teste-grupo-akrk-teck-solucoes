@@ -4,14 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\WalletController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return response()->json([
-        'name' => 'Carteira Digital API',
-        'status' => 'ok',
-        'docs' => url('/api/docs'),
-    ]);
-});
-
+Route::get('/', fn () => view('swagger'));
 Route::get('/docs', fn () => view('swagger'));
 
 Route::prefix('auth')->group(function () {
