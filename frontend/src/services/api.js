@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { useAuthStore } from '../stores/auth';
+import { useUiStore } from '../stores/ui';
 
 const PRIMARY_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api';
 const FALLBACK_URL = import.meta.env.VITE_FALLBACK_API_URL || 'https://34.58.122.248.sslip.io/api';
@@ -13,22 +14,37 @@ const api = axios.create({
   },
 });
 
-api.interceptors.request.use((config) => {
-  const authStore = useAuthStore();
-  config.baseURL = authStore.apiUrl;
+api.interceptors.request.use(
+  (config) => {
+    const authStore = useAuthStore();
+    const uiStore = useUiStore();
 
-  if (authStore.token) {
-    config.headers.Authorization = `Bearer ${authStore.token}`;
+    if (!config._retriedWithFallback) {
+      uiStore.startLoading();
+    }
+
+    config.baseURL = authStore.apiUrl;
+
+    if (authStore.token) {
+      config.headers.Authorization = `Bearer ${authStore.token}`;
+    }
+    return config;
+  },
+  (error) => {
+    useUiStore().stopLoading();
+    return Promise.reject(error);
   }
-  return config;
-});
+);
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    useUiStore().stopLoading();
+    return response;
+  },
   async (error) => {
     const config = error.config;
 
-    // Tenta conectar localmente, caso falhe muda para o fallback (VM)
+    // Se falhar por erro de rede (servidor local offline), muda para a VM e tenta novamente
     if (!error.response && config && !config._retriedWithFallback) {
       const authStore = useAuthStore();
       if (authStore.apiUrl !== FALLBACK_URL) {
@@ -38,6 +54,8 @@ api.interceptors.response.use(
         return api(config);
       }
     }
+
+    useUiStore().stopLoading();
 
     if (error.response?.status === 401) {
       const authStore = useAuthStore();
