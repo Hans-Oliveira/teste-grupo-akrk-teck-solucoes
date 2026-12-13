@@ -1,0 +1,214 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Carteira Digital API",
+    "version": "1.0.0",
+    "description": "API RESTful para gerenciamento de carteira digital com autenticação Laravel Sanctum, depósitos, saques, dashboard e histórico paginado."
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "API Server"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "Sanctum Token"
+      }
+    }
+  },
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": ["Autenticação"],
+        "summary": "Registrar novo usuário",
+        "description": "Cria o usuário, inicializa a carteira com saldo R$ 0,00 e retorna o token de acesso.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "email", "password", "password_confirmation"],
+                "properties": {
+                  "name": { "type": "string", "example": "Maria Silva" },
+                  "email": { "type": "string", "format": "email", "example": "maria@example.com" },
+                  "password": { "type": "string", "minLength": 8, "example": "password123" },
+                  "password_confirmation": { "type": "string", "minLength": 8, "example": "password123" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Usuário registrado com sucesso" },
+          "422": { "description": "Erro de validação" }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Autenticação"],
+        "summary": "Login do usuário",
+        "description": "Autentica o usuário, revoga tokens anteriores (sessão única) e retorna um novo token Sanctum.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": { "type": "string", "format": "email", "example": "teste@fintech.com" },
+                  "password": { "type": "string", "example": "password" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Login realizado com sucesso" },
+          "401": { "description": "Credenciais inválidas" },
+          "422": { "description": "Erro de validação" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Autenticação"],
+        "summary": "Logout do usuário",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Logout realizado com sucesso" },
+          "401": { "description": "Não autenticado" }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": ["Autenticação"],
+        "summary": "Dados do usuário autenticado",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Dados do usuário" },
+          "401": { "description": "Não autenticado" }
+        }
+      }
+    },
+    "/wallet/dashboard": {
+      "get": {
+        "tags": ["Carteira"],
+        "summary": "Resumo do dashboard",
+        "description": "Retorna saldo atual, total depositado e sacado no mês atual e as últimas 5 transações.",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Resumo retornado com sucesso" },
+          "401": { "description": "Não autenticado" }
+        }
+      }
+    },
+    "/wallet/deposit": {
+      "post": {
+        "tags": ["Carteira"],
+        "summary": "Realizar depósito",
+        "description": "Adiciona saldo à carteira do usuário de forma atômica (mínimo R$ 0,01).",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["amount"],
+                "properties": {
+                  "amount": { "type": "number", "minimum": 0.01, "example": 150.5 },
+                  "description": { "type": "string", "maxLength": 255, "example": "Depósito via PIX" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Depósito realizado com sucesso" },
+          "401": { "description": "Não autenticado" },
+          "422": { "description": "Valor inválido" }
+        }
+      }
+    },
+    "/wallet/withdraw": {
+      "post": {
+        "tags": ["Carteira"],
+        "summary": "Realizar saque",
+        "description": "Remove saldo da carteira de forma atômica, validando saldo suficiente e valor mínimo R$ 0,01.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["amount"],
+                "properties": {
+                  "amount": { "type": "number", "minimum": 0.01, "example": 50.0 },
+                  "description": { "type": "string", "maxLength": 255, "example": "Saque em conta" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Saque realizado com sucesso" },
+          "401": { "description": "Não autenticado" },
+          "422": { "description": "Saldo insuficiente ou valor inválido" }
+        }
+      }
+    },
+    "/wallet/transactions": {
+      "get": {
+        "tags": ["Carteira"],
+        "summary": "Histórico paginado de transações",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "schema": { "type": "string", "enum": ["credit", "debit"] },
+            "description": "Filtrar por tipo (credit ou debit)"
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "schema": { "type": "string", "format": "date" },
+            "description": "Data inicial (YYYY-MM-DD)"
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "schema": { "type": "string", "format": "date" },
+            "description": "Data final (YYYY-MM-DD)"
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 },
+            "description": "Itens por página"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": { "type": "integer", "minimum": 1, "default": 1 },
+            "description": "Número da página"
+          }
+        ],
+        "responses": {
+          "200": { "description": "Listagem paginada retornada com sucesso" },
+          "401": { "description": "Não autenticado" },
+          "422": { "description": "Filtros inválidos" }
+        }
+      }
+    }
+  }
+}
