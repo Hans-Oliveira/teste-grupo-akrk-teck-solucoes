@@ -87,4 +87,35 @@ class AuthTest extends TestCase
             ->getJson('/api/auth/me')
             ->assertUnauthorized();
     }
+
+    public function test_new_login_revokes_previous_session_token(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'sessao@example.com',
+            'password' => 'secret123',
+        ]);
+        $user->wallet()->create(['balance' => '0.00']);
+
+        $firstToken = $this->postJson('/api/auth/login', [
+            'email' => 'sessao@example.com',
+            'password' => 'secret123',
+        ])->assertOk()->json('token');
+
+        $secondToken = $this->postJson('/api/auth/login', [
+            'email' => 'sessao@example.com',
+            'password' => 'secret123',
+        ])->assertOk()->json('token');
+
+        $this->app['auth']->forgetGuards();
+
+        $this->withToken($firstToken)
+            ->getJson('/api/auth/me')
+            ->assertUnauthorized();
+
+        $this->app['auth']->forgetGuards();
+
+        $this->withToken($secondToken)
+            ->getJson('/api/auth/me')
+            ->assertOk();
+    }
 }

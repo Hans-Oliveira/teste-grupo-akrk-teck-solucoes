@@ -1,4 +1,5 @@
 import axios from 'axios';
+import router from '../router';
 import { useAuthStore } from '../stores/auth';
 import { useUiStore } from '../stores/ui';
 
@@ -60,6 +61,11 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       const authStore = useAuthStore();
       authStore.clearSession();
+
+      if (router.currentRoute.value.name !== 'login') {
+        authStore.error = 'Sua sessão foi encerrada porque outro login foi realizado ou o token expirou.';
+        router.push({ name: 'login' });
+      }
     }
 
     return Promise.reject(error);

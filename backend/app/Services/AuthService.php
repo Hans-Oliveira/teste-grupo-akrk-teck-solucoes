@@ -49,6 +49,9 @@ class AuthService
             throw new InvalidArgumentException('E-mail ou senha inválidos.');
         }
 
+        // Garante sessão única revogando tokens ativos anteriores
+        $user->tokens()->delete();
+
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return [
